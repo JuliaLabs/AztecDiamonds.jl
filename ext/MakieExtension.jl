@@ -35,7 +35,7 @@ function prepare_plot(t::Tiling, pad = 0.1f0)
 end
 
 @recipe(TilingPlot, t) do scene
-    Attributes(
+    Attributes(;
         show_arrows = false,
         domino_padding = 0.1f0,
         domino_stroke = 0,
