@@ -8,7 +8,10 @@ steps:
           codecov: true
     agents:
       queue: "cuda"
-    if: build.message !~ /\[skip tests\]/
+    # Not on the default branch: the merge queue has tested the same commit.
+    if: |
+      build.message !~ /\[skip tests\]/ &&
+      build.branch != pipeline.default_branch
     timeout_in_minutes: 30
 
   # The label determines the commit status context that
@@ -44,5 +47,9 @@ steps:
     # deployed by .github/workflows/ExampleNotebook.yml
     artifact_paths:
       - "examples.tar.gz"
-    if: build.message !~ /\[skip tests\]/
+    # Not in the merge queue: the pull request build has exported the notebook, and the
+    # build of the default branch exports it again for deployment.
+    if: |
+      build.message !~ /\[skip tests\]/ &&
+      build.branch !~ /^gh-readonly-queue\//
     timeout_in_minutes: 30
