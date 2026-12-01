@@ -11,6 +11,8 @@ steps:
     if: build.message !~ /\[skip tests\]/
     timeout_in_minutes: 30
 
+  # The label determines the commit status context that
+  # .github/workflows/ExampleNotebook.yml reacts to.
   - label: "Pluto Example Notebook"
     plugins:
       - JuliaCI/julia#v1:
@@ -23,7 +25,6 @@ steps:
         Pkg.activate(tmpenv)
         Pkg.add([
           Pkg.PackageSpec(name="PlutoSliderServer", version="1"),
-          Pkg.PackageSpec(name="Documenter", version="1"),
           Pkg.PackageSpec(name="Pluto"),
         ])
 
@@ -38,14 +39,10 @@ steps:
           Export_baked_notebookfile=false,
           Export_baked_state=false,
           # more parameters can go here
-        )
-        using Documenter
-        deploydocs(;
-          repo="github.com/JuliaLabs/AztecDiamonds.jl",
-          devbranch="main",
-          dirname="examples",
-          target="examples",
-          push_preview=true,
         )'
+      tar -czf examples.tar.gz -C examples .
+    # deployed by .github/workflows/ExampleNotebook.yml
+    artifact_paths:
+      - "examples.tar.gz"
     if: build.message !~ /\[skip tests\]/
     timeout_in_minutes: 30
