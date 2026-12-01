@@ -8,13 +8,18 @@ steps:
           codecov: true
     agents:
       queue: "cuda"
-    if: build.message !~ /\[skip tests\]/
+    # Not on the default branch: the merge queue has tested the same commit.
+    if: |
+      build.message !~ /\[skip tests\]/ &&
+      build.branch != pipeline.default_branch
     timeout_in_minutes: 30
 
+  # The label determines the commit status context that
+  # .github/workflows/ExampleNotebook.yml reacts to.
   - label: "Pluto Example Notebook"
     plugins:
       - JuliaCI/julia#v1:
-          version: "1.10"
+          version: "1"
     agents:
       queue: "cuda"
     commands: |
@@ -23,14 +28,20 @@ steps:
         Pkg.activate(tmpenv)
         Pkg.add([
           Pkg.PackageSpec(name="PlutoSliderServer", version="1"),
-          Pkg.PackageSpec(name="Documenter", version="1"),
           Pkg.PackageSpec(name="Pluto"),
         ])
 
+        # Make the notebook use the commit being built and the latest compatible
+        # versions of its other dependencies. The URL and commit are recorded in the
+        # deployed copy of the notebook, so it can be run elsewhere.
         import Pluto
-        Pluto.PkgUtils.activate_notebook("examples/notebook.jl")
-        Pkg.add([Pkg.PackageSpec(path=pwd())])
-        Pkg.activate(tmpenv)
+        Pluto.activate_notebook_environment("examples/notebook.jl") do
+          Pkg.add(;
+            url="https://github.com/JuliaLabs/AztecDiamonds.jl",
+            rev=ENV["BUILDKITE_COMMIT"],
+          )
+        end
+        Pluto.update_notebook_environment("examples/notebook.jl"; backup=false)
 
         import PlutoSliderServer
         PlutoSliderServer.github_action("examples";
@@ -38,14 +49,14 @@ steps:
           Export_baked_notebookfile=false,
           Export_baked_state=false,
           # more parameters can go here
-        )
-        using Documenter
-        deploydocs(;
-          repo="github.com/JuliaLabs/AztecDiamonds.jl",
-          devbranch="main",
-          dirname="examples",
-          target="examples",
-          push_preview=true,
         )'
-    if: build.message !~ /\[skip tests\]/
+      tar -czf examples.tar.gz -C examples .
+    # deployed by .github/workflows/ExampleNotebook.yml
+    artifact_paths:
+      - "examples.tar.gz"
+    # Not in the merge queue: the pull request build has exported the notebook, and the
+    # build of the default branch exports it again for deployment.
+    if: |
+      build.message !~ /\[skip tests\]/ &&
+      build.branch !~ /^gh-readonly-queue\//
     timeout_in_minutes: 30
