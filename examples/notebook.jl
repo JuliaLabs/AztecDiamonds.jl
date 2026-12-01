@@ -7,7 +7,7 @@ using InteractiveUtils
 # ╔═╡ a609b8a8-04ac-4533-9a33-61ea33805846
 begin
     using AztecDiamonds, CairoMakie
-    CairoMakie.activate!(type = "svg")
+    CairoMakie.activate!(; type = "svg")
 end
 
 # ╔═╡ ab0968e2-43c7-4610-87ba-47433c003081
