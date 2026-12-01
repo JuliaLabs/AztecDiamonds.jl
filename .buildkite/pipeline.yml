@@ -19,7 +19,7 @@ steps:
   - label: "Pluto Example Notebook"
     plugins:
       - JuliaCI/julia#v1:
-          version: "1.10"
+          version: "1"
     agents:
       queue: "cuda"
     commands: |
